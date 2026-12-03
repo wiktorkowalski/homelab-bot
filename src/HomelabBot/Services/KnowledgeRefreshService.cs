@@ -8,6 +8,7 @@ namespace HomelabBot.Services;
 public sealed class KnowledgeRefreshService : BackgroundService
 {
     private const string RefreshSource = "auto_refresh";
+    private const double MissPenalty = 0.3;
 
     private static readonly string[] TopicPrefixes = ["docker:", "storage:", "network:", "monitoring:"];
 
@@ -229,7 +230,7 @@ public sealed class KnowledgeRefreshService : BackgroundService
 
                 try
                 {
-                    var newConfidence = fact.Confidence - 0.3;
+                    var newConfidence = ConfidenceAfterMiss(fact.Source, fact.Confidence);
                     if (newConfidence <= 0)
                     {
                         await _knowledge.InvalidateAsync(fact.Topic, fact.Fact);
@@ -251,6 +252,11 @@ public sealed class KnowledgeRefreshService : BackgroundService
 
         return result;
     }
+
+    // A refresh fact only mirrors live state, so a missing topic makes it false at once.
+    // Facts from other sources may hold more than state, so they fade over several runs.
+    internal static double ConfidenceAfterMiss(string source, double confidence)
+        => source == RefreshSource ? 0 : confidence - MissPenalty;
 
     private async Task SendNotificationAsync(RefreshResult result)
     {
