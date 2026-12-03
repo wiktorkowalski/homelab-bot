@@ -51,6 +51,24 @@ public class KnowledgeServiceTests : IClassFixture<DatabaseFixture>
     }
 
     [Fact]
+    public async Task InvalidateSuperseded_KeepsCurrentFactAndOtherSources()
+    {
+        var topic = $"docker:superseded-{Guid.NewGuid()}";
+        await _service.RememberFactAsync(topic, "Container 'x' is running", source: "auto_refresh");
+        await _service.RememberFactAsync(topic, "Container 'x' is running (Up 2 days)", source: "auto_refresh");
+        await _service.RememberFactAsync(topic, "x needs a manual restart after updates", source: "user_told");
+
+        var invalidated = await _service.InvalidateSupersededAsync(
+            topic, "auto_refresh", "Container 'x' is running (Up 2 days)");
+
+        var left = await _service.RecallByTopicPrefixAsync(topic);
+        Assert.Equal(1, invalidated);
+        Assert.Equal(
+            ["Container 'x' is running (Up 2 days)", "x needs a manual restart after updates"],
+            left.Select(k => k.Fact).Order());
+    }
+
+    [Fact]
     public async Task RecallAsync_ReturnsFactsByTopic()
     {
         // Arrange
