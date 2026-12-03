@@ -285,6 +285,17 @@ public sealed class KnowledgeService
         }
     }
 
+    // Exact match on purpose: InvalidateAsync matches by Contains and would hit the current fact
+    // when an old text is its prefix.
+    public async Task<int> InvalidateSupersededAsync(string topic, string source, string currentFact)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+
+        return await db.Knowledge
+            .Where(k => k.IsValid && k.Topic == topic && k.Source == source && k.Fact != currentFact)
+            .ExecuteUpdateAsync(s => s.SetProperty(k => k.IsValid, false));
+    }
+
     public async Task<List<Knowledge>> RecallByTopicPrefixAsync(string prefix)
     {
         await using var db = await _dbFactory.CreateDbContextAsync();

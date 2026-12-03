@@ -7,6 +7,8 @@ namespace HomelabBot.Services;
 
 public sealed class KnowledgeRefreshService : BackgroundService
 {
+    private const string RefreshSource = "auto_refresh";
+
     private static readonly string[] TopicPrefixes = ["docker:", "storage:", "network:", "monitoring:"];
 
     private readonly IOptionsMonitor<KnowledgeRefreshConfiguration> _config;
@@ -180,7 +182,10 @@ public sealed class KnowledgeRefreshService : BackgroundService
             try
             {
                 await _knowledge.RememberFactAsync(
-                    disc.Topic, disc.Fact, disc.Context, "auto_refresh", disc.Confidence);
+                    disc.Topic, disc.Fact, disc.Context, RefreshSource, disc.Confidence);
+
+                // The fact text carries live values (uptime, CPU, % used), so it changes between runs.
+                await _knowledge.InvalidateSupersededAsync(disc.Topic, RefreshSource, disc.Fact);
 
                 if (existingByTopic.ContainsKey(disc.Topic))
                 {
