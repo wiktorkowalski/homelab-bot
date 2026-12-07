@@ -8,7 +8,7 @@ and wrong about the outside world.
 ## Dependency bumps
 
 - A package bump (DSharpPlus, Semantic Kernel, Microsoft.Extensions.AI, Anthropic,
-  OpenTelemetry): read the upstream release notes or the diff between
+  OpenTelemetry, Serilog, ModelContextProtocol): read the upstream release notes or the diff between
   the two versions (`gh api repos/<owner>/<repo>/compare/<old>...<new>`). Look for changed
   defaults, dispose / shutdown order, logging and serialization.
 - A new builder or config call on a library: read its source at the pinned version and
